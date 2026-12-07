@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="card shadow-sm mx-auto" style="max-width: 600px;">
+        <div class="card-body p-4">
+            <h2 class="mb-3">Complete Your Payment</h2>
+
+            <p><strong>Hotel:</strong> {{ booking.room.hotel.name }}</p>
+            <p><strong>Room:</strong> {{ booking.room.room_number }}</p>
+            <p><strong>Booking Reference:</strong> {{ booking.booking_reference }}</p>
+            <p><strong>Amount:</strong> ₹{{ booking.total_amount }}</p>
+
+            <button id="pay-button" class="btn btn-primary w-100 mt-3">
+                Pay ₹{{ booking.total_amount }}
+            </button>
+
+            <p class="text-muted small mt-3">
+                You will be redirected to Razorpay's secure checkout.
+            </p>
+        </div>
+    </div>
+</div>
+
+<form id="payment-verification-form"
+      method="POST"
+      action="{% url 'verify_payment' booking.id %}">
+    {% csrf_token %}
+    <input type="hidden" name="razorpay_payment_id" id="razorpay_payment_id">
+    <input type="hidden" name="razorpay_order_id" id="razorpay_order_id">
+    <input type="hidden" name="razorpay_signature" id="razorpay_signature">
+</form>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+    const options = {
+        key: "{{ razorpay_key_id|escapejs }}",
+        amount: "{{ amount_paise }}",
+        currency: "INR",
+        name: "StayEase",
+        description: "Hotel Booking Payment",
+        order_id: "{{ razorpay_order_id|escapejs }}",
+
+        prefill: {
+            email: "{{ user_email|escapejs }}"
+        },
+
+        theme: {
+            color: "#2563eb"
+        },
+
+        handler: function (response) {
+            document.getElementById("razorpay_payment_id").value =
+                response.razorpay_payment_id;
+
+            document.getElementById("razorpay_order_id").value =
+                response.razorpay_order_id;
+
+            document.getElementById("razorpay_signature").value =
+                response.razorpay_signature;
+
+            document.getElementById("payment-verification-form").submit();
+        },
+
+        modal: {
+            ondismiss: function () {
+                alert("Payment was not completed. You can retry from your bookings page.");
+            }
+        }
+    };
+
+    const razorpayCheckout = new Razorpay(options);
+
+    document.getElementById("pay-button").addEventListener("click", function () {
+        razorpayCheckout.open();
+    });
+</script>
+{% endblock %}

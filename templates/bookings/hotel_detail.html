@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ hotel.name }} | StayEase</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="{% url 'home' %}">StayEase</a>
+        <a href="{% url 'booking_history' %}" class="btn btn-outline-light btn-sm">
+            My Bookings
+        </a>
+    </div>
+</nav>
+
+<div class="container py-5">
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card shadow-sm mb-4">
+        {% if hotel.image %}
+            <img src="{{ hotel.image.url }}" class="card-img-top"
+                 style="height:300px; object-fit:cover;" alt="{{ hotel.name }}">
+        {% endif %}
+
+        <div class="card-body">
+            <h2>{{ hotel.name }}</h2>
+            <p>{{ hotel.description }}</p>
+            <p>{{ hotel.address }}, {{ hotel.city }}, {{ hotel.state }}</p>
+            <p><strong>Contact:</strong> {{ hotel.contact_number }}</p>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h4>Search Available Rooms</h4>
+
+            <form method="GET">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label">Check-in</label>
+                        <input type="date" name="check_in"
+                               class="form-control"
+                               min="{{ today|date:'Y-m-d' }}"
+                               value="{{ check_in }}" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Check-out</label>
+                        <input type="date" name="check_out"
+                               class="form-control"
+                               min="{{ today|date:'Y-m-d' }}"
+                               value="{{ check_out }}" required>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Guests</label>
+                        <input type="number" name="guests"
+                               class="form-control"
+                               min="1" value="{{ guests }}" required>
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            Search
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+
+            {% if error %}
+                <div class="alert alert-danger mt-3">
+                    {{ error }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <h3 class="mb-3">Available Rooms</h3>
+
+    <div class="row g-4">
+
+        {% for room in rooms %}
+
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+
+                    {% if room.image %}
+                        <img src="{{ room.image.url }}"
+                             class="card-img-top"
+                             style="height:220px; object-fit:cover;"
+                             alt="Room {{ room.room_number }}">
+                    {% endif %}
+
+                    <div class="card-body">
+
+                        <h5 class="card-title">
+                            {{ room.get_room_type_display }} Room
+                        </h5>
+
+                        <p><strong>Room Number:</strong> {{ room.room_number }}</p>
+                        <p>{{ room.description }}</p>
+                        <p><strong>Capacity:</strong> {{ room.capacity }} guests</p>
+                        <p><strong>Price:</strong> ₹{{ room.price_per_night }} / night</p>
+
+                        {% if room.amenities %}
+                            <p><strong>Amenities:</strong> {{ room.amenities }}</p>
+                        {% endif %}
+
+                        <form method="POST"
+                              action="{% url 'create_booking' room.id %}">
+
+                            {% csrf_token %}
+
+                            <div class="mb-2">
+                                <label class="form-label">Check-in</label>
+                                <input type="date" name="check_in"
+                                       class="form-control"
+                                       min="{{ today|date:'Y-m-d' }}"
+                                       value="{{ check_in }}" required>
+                            </div>
+
+                            <div class="mb-2">
+                                <label class="form-label">Check-out</label>
+                                <input type="date" name="check_out"
+                                       class="form-control"
+                                       min="{{ today|date:'Y-m-d' }}"
+                                       value="{{ check_out }}" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Number of Guests</label>
+                                <input type="number" name="guests"
+                                       class="form-control"
+                                       min="1"
+                                       max="{{ room.capacity }}"
+                                       value="{{ guests }}"
+                                       required>
+                            </div>
+
+                            <button type="submit" class="btn btn-success w-100">
+                                Book This Room
+                            </button>
+
+                        </form>
+
+                    </div>
+                </div>
+            </div>
+
+        {% empty %}
+
+            <div class="col-12">
+                <div class="alert alert-warning">
+                    No rooms are available for the selected search.
+                </div>
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+</body>
+</html>
